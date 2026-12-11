@@ -1,13 +1,13 @@
 # Anakena
 
-*Gibberish washes up, clean white text stays on the sand.*
+**Just type. No manual switching. Ever.**
 
 A small macOS menu bar app that fixes text typed in the wrong keyboard layout,
 between two languages, like the old Punto Switcher. With English / Ukrainian,
 type `ghbdsn`, press Space, get `привіт`. The menu bar shows the current language
 (`EN`, `УК`, `PL`, etc.).
 
-![Anakena demo: wrong-layout gibberish, then the same typing fixed by itself](docs/media/anakena-demo.gif)
+![Anakena automatically corrects German and Ukrainian words while typing mixed-language prompts in English and Ukrainian](docs/media/anakena-demo.gif)
 
 ## The name
 
