@@ -235,6 +235,26 @@ final class HeldKeysTests: XCTestCase {
         XCTAssertTrue(fixture.sink.calls.isEmpty)
     }
 
+    func testDuplicateLayoutNotificationsKeepUndoUntilExternalSwitch() throws {
+        let fixture = try Fixture()
+        try fixture.word("ghbdsn")
+        XCTAssertFalse(try fixture.key(49))
+        XCTAssertFalse(try fixture.key(49, down: false))
+        drain(fixture)
+        XCTAssertEqual(fixture.lang, .uk)
+        XCTAssertTrue(fixture.engine.canUndo)
+
+        fixture.engine.inputSourceChanged()
+        fixture.engine.inputSourceChanged()
+        XCTAssertTrue(fixture.engine.canUndo)
+        XCTAssertEqual(fixture.engine.lastFixText, "ghbdsn → привіт")
+
+        fixture.lang = .en
+        fixture.engine.inputSourceChanged()
+        XCTAssertFalse(fixture.engine.canUndo)
+        XCTAssertNil(fixture.engine.lastFixText)
+    }
+
     func testKeyUpDoesNotInvalidateDecisionAndFixKeepsUndo() throws {
         let fixture = try Fixture()
         try fixture.word("ghbdsn")

@@ -21,6 +21,23 @@ struct LiveInjection: InjectionSink {
     }
 }
 
+/// One TIS selection can send multiple notifications for the same layout.
+struct LayoutSwitchTracker {
+    private var pending: (lang: Lang, until: TimeInterval)?
+
+    mutating func record(_ lang: Lang, now: TimeInterval) {
+        pending = (lang, now + 0.5)
+    }
+
+    mutating func isOwnChange(_ current: Lang?, now: TimeInterval) -> Bool {
+        guard let pending, pending.lang == current, now < pending.until else {
+            self.pending = nil
+            return false
+        }
+        return true
+    }
+}
+
 /// Watches keystrokes, fixes words typed in the wrong layout, runs the hotkeys.
 /// Keeps the current word, last finished word, and last fix (for Undo / the menu).
 final class Engine {
@@ -88,7 +105,7 @@ final class Engine {
     private var pasting = false
     private var contextVersion = 0
     private var mouseDownCount = 0
-    private var ourSwitch: (lang: Lang, until: TimeInterval)?
+    private var ourSwitch = LayoutSwitchTracker()
 
     var canUndo: Bool { lastFix?.canUndo ?? false }
     var learnedCounts: (always: Int, ignored: Int) { (corrector.always.count, corrector.ignored.count) }
@@ -136,9 +153,7 @@ final class Engine {
     }
 
     func inputSourceChanged() {
-        let own = ourSwitch.map { $0.lang == environment.currentLang() && ProcessInfo.processInfo.systemUptime < $0.until } ?? false
-        ourSwitch = nil
-        guard !own else { return }
+        if ourSwitch.isOwnChange(environment.currentLang(), now: ProcessInfo.processInfo.systemUptime) { return }
         // A switch right after a Space keeps the run, so short words typed before it can still be fixed.
         let kept = switchRun.flatMap { $0.version == contextVersion ? $0.words : nil } ?? (buffer.isEmpty ? run : [])
         reset()
@@ -147,7 +162,7 @@ final class Engine {
 
     private func selectLayout(_ lang: Lang) {
         if environment.currentLang() != lang {
-            ourSwitch = (lang, ProcessInfo.processInfo.systemUptime + 0.5)
+            ourSwitch.record(lang, now: ProcessInfo.processInfo.systemUptime)
         }
         environment.selectLayout(lang)
     }
